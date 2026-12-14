@@ -1,0 +1,14 @@
+import { describe,it,expect } from 'vitest';
+import {compatible,date,dayDiff,normalize} from '../backend/src/utils/validation';
+import {prediction} from '../backend/src/services/ConsumptionService';
+import {recommendation} from '../backend/src/services/ShoppingService';
+import type {ProductGraph} from '../backend/src/repositories/ProductRepository';
+const dateAt=(n:number)=>new Date(`2026-01-${String(n).padStart(2,'0')}T00:00:00.000Z`);
+function product(cycles:number,active=true,stored=0):ProductGraph {const lots=Array.from({length:cycles},(_,i)=>({id:i+1,productId:1,quantity:1,unit:'kg',purchaseDate:dateAt(1),openedDate:dateAt(1),state:'FINISHED',notes:'',isArchived:false,createdAt:dateAt(1),updatedAt:dateAt(1),usageCycle:{id:i+1,purchaseId:i+1,startDate:dateAt(1),finishDate:dateAt(11),daysUsed:10,calculatedDailyUsage:100,isArchived:false,createdAt:dateAt(1),updatedAt:dateAt(1)}}));if(active)lots.push({...lots[0],id:99,productId:1,quantity:1,unit:'kg',purchaseDate:dateAt(1),openedDate:dateAt(1),state:'IN_USE',notes:'',isArchived:false,createdAt:dateAt(1),updatedAt:dateAt(1),usageCycle:null as never});for(let i=0;i<stored;i++)lots.push({...lots[0],id:100+i,productId:1,quantity:999,unit:'kg',purchaseDate:dateAt(1),openedDate:dateAt(1),state:'STORED',notes:'',isArchived:false,createdAt:dateAt(1),updatedAt:dateAt(1),usageCycle:null as never});return {id:1,name:'Rice',category:'Pantry',unit:'kg',notes:'',selected:false,isArchived:false,createdAt:dateAt(1),updatedAt:dateAt(1),purchases:lots} as ProductGraph;}
+describe('domain calculations',()=>{
+ it('converts compatible dimensions and rejects mismatches',()=>{expect(normalize(2,'kg')).toBe(2000);expect(normalize(1.5,'L')).toBe(1500);expect(compatible('g','kg')).toBe(true);expect(compatible('kg','L')).toBe(false)});
+ it('validates calendar dates',()=>{expect(()=>date('2026-02-30','Date')).toThrow();expect(dayDiff(dateAt(1),dateAt(1))).toBe(0)});
+ it('does not fabricate a prediction',()=>{const p=prediction(product(0),dateAt(1));expect(p.status).toBe('PREDICTION_UNAVAILABLE');expect(p.finishDate).toBeNull();expect(p.confidence).toBe('NO_PREDICTION')});
+ it('uses completed cycles only, elapsed time and confidence levels',()=>{const p=prediction(product(1,true,2),dateAt(5));expect(p.stats?.average).toBe(.1);expect(p.remainingDays).toBe(6);expect(p.status).toBe('LIKELY_RUNNING_LOW');expect(p.confidence).toBe('LOW');expect(prediction(product(2),dateAt(1)).confidence).toBe('MEDIUM');expect(prediction(product(5),dateAt(1)).confidence).toBe('HIGH')});
+ it('recommends stored lots before buying',()=>{let p=product(0,false,2);expect(recommendation(p,prediction(p,dateAt(1))).type).toBe('START_USING_STORED');p=product(0,false);expect(recommendation(p,prediction(p,dateAt(1))).type).toBe('BUY_NOW');p=product(1,true,1);expect(recommendation(p,prediction(p,dateAt(9))).type).toBe('START_USING_STORED')});
+});

@@ -1,0 +1,48 @@
+{
+  "name": "shi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch backend/src/index.ts",
+    "dev:web": "vite --host 0.0.0.0",
+    "build": "tsc -p backend/tsconfig.json && tsc -p frontend/tsconfig.json && vite build",
+    "test": "vitest run",
+    "db:generate": "PRISMA_SCHEMA_ENGINE_BINARY=/bin/true prisma generate --schema backend/prisma/schema.prisma",
+    "db:migrate": "node backend/prisma/migrate.cjs",
+    "setup": "npm run db:generate && npm run db:migrate"
+  },
+  "dependencies": {
+    "@prisma/adapter-better-sqlite3": "^6.19.3",
+    "@prisma/client": "^6.19.0",
+    "axios": "^1.7.9",
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.21.2",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.5",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/supertest": "^6.0.2",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.2",
+    "jsdom": "^25.0.1",
+    "postcss": "^8.5.1",
+    "prisma": "^6.19.0",
+    "supertest": "^7.0.0",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8"
+  }
+}
