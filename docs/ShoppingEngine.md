@@ -1,0 +1,5 @@
+# Shopping engine
+
+Recommendations are computed centrally from inventory and predictions; they do not automatically select products for shopping. Without an active lot, stored stock yields START_USING_STORED, otherwise BUY_NOW. An active lot with no estimate is SAFE in the sense that no purchase is recommended without evidence; its reason explicitly says that the estimate is unavailable. At seven days or less, a stored lot is recommended before buying. Without stored stock, two days or less yields BUY_NOW, three to seven BUY_THIS_WEEK, eight to thirty BUY_THIS_MONTH, and more than thirty SAFE. Stored backup prevents unnecessary planned purchases. Thresholds live in domain constants.
+
+Users explicitly select products on the Shopping page. Shopping Mode shows only selections. A checked item opens the shared purchase form without navigation. One request creates a stored or immediately active lot and removes the selection transactionally; a failed request keeps the form open with its input. Immediate use is rejected by the backend if another active lot exists.

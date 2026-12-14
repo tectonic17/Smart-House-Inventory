@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "client"
+}
+datasource db {
+  provider = "sqlite"
+  url = "file:./shi.db"
+}
+model Product {
+  id Int @id @default(autoincrement())
+  name String
+  category String
+  unit String
+  notes String @default("")
+  isArchived Boolean @default(false)
+  selected Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  purchases Purchase[]
+  @@index([isArchived, name])
+}
+model Purchase {
+  id Int @id @default(autoincrement())
+  productId Int
+  product Product @relation(fields: [productId], references: [id])
+  quantity Float
+  unit String
+  purchaseDate DateTime
+  openedDate DateTime
+  state String @default("STORED")
+  notes String @default("")
+  isArchived Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  usageCycle UsageCycle?
+  @@index([productId, isArchived, state])
+}
+model UsageCycle {
+  id Int @id @default(autoincrement())
+  purchaseId Int @unique
+  purchase Purchase @relation(fields: [purchaseId], references: [id])
+  startDate DateTime
+  finishDate DateTime
+  daysUsed Int
+  calculatedDailyUsage Float
+  isArchived Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
