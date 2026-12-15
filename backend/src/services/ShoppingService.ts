@@ -5,7 +5,7 @@ export function recommendation(product:ProductGraph, p=prediction(product)) {
  const stored=product.purchases.filter(l=>l.state==='STORED').length;
  let type:string,reason:string,priority:number;
  if(!p.active) { if(stored) {type='START_USING_STORED';priority=2;reason=`No active lot. You have ${stored} stored ${stored===1?'lot':'lots'} ready to use.`;} else {type='BUY_NOW';priority=1;reason='No active or stored inventory is available.';} }
- else if(p.remainingDays===null) {type='SAFE';priority=5;reason='An active lot is available, but there is not enough history to estimate when it will run out.';}
+ else if(p.remainingDays===null) {type='SAFE';priority=5;reason='Insufficient usage history — purchase need cannot be estimated.';}
  else if(p.remainingDays<=THRESHOLDS.low && stored) {type='START_USING_STORED';priority=2;reason='The active lot may run low soon; use a stored lot before buying more.';}
  else if(p.remainingDays<=THRESHOLDS.buyNow) {type='BUY_NOW';priority=1;reason='The active lot may run out very soon and no stored lot is available.';}
  else if(p.remainingDays<=THRESHOLDS.low) {type='BUY_THIS_WEEK';priority=3;reason='The active lot may run low this week.';}

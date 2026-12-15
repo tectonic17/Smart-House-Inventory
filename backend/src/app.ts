@@ -1,12 +1,13 @@
 import express from 'express';
+import path from 'node:path';
 import { Prisma } from '@prisma/client';
 import { InventoryService as s } from './services/InventoryService.js';
 import { AppError } from './errors/index.js';
 import { CATEGORIES, UNITS } from './constants/domain.js';
-const app=express(); app.use(express.json());
+const app=express(); app.use(express.json({limit:'32kb'}));
 const handler=(fn:(req:express.Request)=>Promise<unknown>,message='Operation successful') => async (req:express.Request,res:express.Response,next:express.NextFunction)=>{try{res.json({success:true,message,data:await fn(req),errors:null});}catch(e){next(e);}};
 const id=(req:express.Request)=>{const n=Number(req.params.id); if(!Number.isInteger(n)||n<=0) throw new AppError(400,'Invalid ID.'); return n;};
-app.get('/api/config',handler(async()=>({categories:CATEGORIES,units:Object.keys(UNITS)})));
+app.get('/api/config',handler(async()=>({categories:CATEGORIES,units:UNITS})));
 app.get('/api/products',handler(()=>s.list()));
 app.get('/api/products/:id',handler(req=>s.get(id(req))));
 app.post('/api/products',handler(req=>s.create(req.body),'Product created'));
@@ -19,8 +20,8 @@ app.post('/api/purchases/:id/start',handler(req=>s.start(id(req),req.body??{}),'
 app.post('/api/purchases/:id/finish',handler(req=>s.finish(id(req),req.body),'Lot finished'));
 app.post('/api/purchases/:id/revert',handler(req=>s.revert(id(req)),'Lot reverted'));
 app.put('/api/products/:id/selection',handler(req=>s.select(id(req),req.body),'Shopping list updated'));
-app.get('/api/shopping/dashboard',handler(()=>s.list()));
-app.get('/api/shopping/list',handler(()=>s.list()));
-app.get('/api/shopping/mode',handler(async()=>(await s.list()).filter(p=>p.selected)));
-app.use((err:unknown,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{let status=500,message='Something went wrong.'; if(err instanceof AppError){status=err.status;message=err.message;} else if(err instanceof Prisma.PrismaClientKnownRequestError && (err.code==='P2002'||err.code==='P2034')) {status=409;message='This change conflicts with another update. Please refresh and try again.';} else if(err instanceof SyntaxError){status=400;message='Invalid JSON body.';} else console.error(err); res.status(status).json({success:false,message,data:null,errors:[message]});});
+app.use('/api',(_req,_res,next)=>next(new AppError(404,'Endpoint not found.')));
+if(process.env.NODE_ENV==='production') {const dist=path.resolve('dist');app.use(express.static(dist));app.get('*',(_req,res)=>res.sendFile(path.join(dist,'index.html')));}
+app.use((_req,_res,next)=>next(new AppError(404,'Endpoint not found.')));
+app.use((err:unknown,req:express.Request,res:express.Response,_next:express.NextFunction)=>{let status=500,message='Something went wrong.'; if(err instanceof AppError){status=err.status;message=err.message;} else if(err instanceof Prisma.PrismaClientKnownRequestError && (err.code==='P2002'||err.code==='P2034')) {status=409;message=err.code==='P2002' && (req.method==='POST'||req.method==='PUT') && /^\/api\/products(?:\/\d+)?$/.test(req.path)?'A product with this name already exists.':'This change conflicts with another update. Please refresh and try again.';} else if(err instanceof SyntaxError){status=400;message='Invalid JSON body.';} else if(typeof err==='object'&&err!==null&&'type' in err&&err.type==='entity.too.large'){status=413;message='Request body is too large.';} else console.error('Unexpected request error.'); res.status(status).json({success:false,message,data:null,errors:[message]});});
 export default app;

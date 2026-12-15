@@ -1,0 +1,6 @@
+CREATE TABLE "Purchase_new" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,"productId" INTEGER NOT NULL,"quantity" REAL NOT NULL,"unit" TEXT NOT NULL,"purchaseDate" DATETIME NOT NULL,"openedDate" DATETIME,"state" TEXT NOT NULL DEFAULT 'STORED',"notes" TEXT NOT NULL DEFAULT '',"isArchived" BOOLEAN NOT NULL DEFAULT false,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "Purchase_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product" ("id") ON DELETE RESTRICT ON UPDATE CASCADE, CHECK (quantity > 0), CHECK (state IN ('STORED','IN_USE','FINISHED')));
+INSERT INTO "Purchase_new" ("id","productId","quantity","unit","purchaseDate","openedDate","state","notes","isArchived","createdAt","updatedAt") SELECT "id","productId","quantity","unit","purchaseDate",CASE WHEN "state" = 'STORED' THEN NULL ELSE "openedDate" END,"state","notes","isArchived","createdAt","updatedAt" FROM "Purchase";
+DROP TABLE "Purchase";
+ALTER TABLE "Purchase_new" RENAME TO "Purchase";
+CREATE INDEX "Purchase_productId_isArchived_state_idx" ON "Purchase"("productId", "isArchived", "state");
+CREATE UNIQUE INDEX "one_active_lot_per_product" ON "Purchase"("productId") WHERE "state" = 'IN_USE' AND "isArchived" = false;
