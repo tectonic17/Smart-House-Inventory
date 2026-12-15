@@ -1,6 +1,9 @@
 node_modules/
 dist/
 backend/dist/
+coverage/
 *.db
-*.db-journal
+*.db-*
 .env
+.env.*
+!.env.example
