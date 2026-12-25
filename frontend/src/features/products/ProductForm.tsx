@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import type { Product,ProductInput } from '../../shared/types';
 import { Modal } from '../../shared/components/Modal';
-const categories=['Pantry','Dairy & Eggs','Produce','Beverages','Frozen','Household','Personal Care','Other'];
-const units=['pcs','g','kg','ml','L'];
+import { useConfig } from '../../shared/config';
 export function ProductForm({product,onClose,onSave}:{product?:Product;onClose:()=>void;onSave:(data:ProductInput,addPurchase:boolean)=>Promise<void>}) {
- const [form,setForm]=useState<ProductInput>({name:product?.name||'',category:product?.category||'Pantry',unit:product?.unit||'pcs',notes:product?.notes||''}); const [addPurchase,setAdd]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const {categories,units:unitConfig}=useConfig(); const units=Object.keys(unitConfig);
+ const [form,setForm]=useState<ProductInput>({name:product?.name||'',category:product?.category||categories[0]||'',unit:product?.unit||units[0]||'',notes:product?.notes||''}); const [addPurchase,setAdd]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const set=(key:keyof ProductInput,value:string)=>setForm({...form,[key]:value});
  async function submit(e:FormEvent){e.preventDefault();setError('');setBusy(true);try{await onSave(form,addPurchase)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  return <Modal title={product?'Edit product':'Add a product'} subtitle="Keep the essentials in one place." onClose={onClose}><form onSubmit={submit} className="form"><label>Product name<input required maxLength={1000} placeholder="e.g. Basmati rice" value={form.name} onChange={e=>set('name',e.target.value)}/></label><div className="form-row"><label>Category<select value={form.category} onChange={e=>set('category',e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label>Default unit<select value={form.unit} onChange={e=>set('unit',e.target.value)}>{units.map(u=><option key={u}>{u}</option>)}</select></label></div><label>Notes <span className="optional">Optional</span><textarea placeholder="Anything worth remembering" value={form.notes} onChange={e=>set('notes',e.target.value)}/></label>{!product&&<label className="check-line"><input type="checkbox" checked={addPurchase} onChange={e=>setAdd(e.target.checked)}/> Add an initial purchase after saving</label>}{error&&<p className="error">{error}</p>}<div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>Cancel</button><button className="button primary" disabled={busy}>{busy?'Saving…':product?'Save changes':'Add product'}</button></div></form></Modal>

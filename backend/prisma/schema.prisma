@@ -26,7 +26,7 @@ model Purchase {
   quantity Float
   unit String
   purchaseDate DateTime
-  openedDate DateTime
+  openedDate DateTime?
   state String @default("STORED")
   notes String @default("")
   isArchived Boolean @default(false)
