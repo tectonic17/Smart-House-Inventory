@@ -19,7 +19,7 @@ RUN npm_config_nodedir=/usr/local npm ci --omit=dev --omit=optional
 
 FROM node:22-bookworm-slim AS production
 WORKDIR /app
-ENV NODE_ENV=production PORT=3001 SHI_LAN=1 SHI_DB=/app/data/shi.db
+ENV NODE_ENV=production PORT=3001 SHI_LAN=0 SHI_DB=/app/data/shi.db
 COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=node:node /app/package.json ./package.json

@@ -53,7 +53,13 @@ docker compose up -d
 docker compose ps
 ```
 
-On Linux/macOS, use `mkdir -p data` instead of the PowerShell directory command; on Linux, if needed, use `sudo chown 1000:1000 data`. Open `http://localhost:3001`. Stop the application with `docker compose down`; start it again with `docker compose up -d`.
+On Linux/macOS, use `mkdir -p data` instead of the PowerShell directory command; on Linux, if needed, use `sudo chown 1000:1000 data`. Open `http://127.0.0.1:3001`; stop the application with `docker compose down`.
+
+The image itself defaults to `SHI_LAN=0`, so a directly run container listens only on its own loopback interface. Compose explicitly sets `SHI_LAN=1`, making the backend listen on all IPv4 interfaces **inside the container**. This is needed because Docker normally forwards a published port to the container's network interface, not its loopback interface. Compose separately publishes the port only on the host's `127.0.0.1:3001`, restricting that published port to host loopback under normal Docker behavior.
+
+For direct image execution, the image default remains `SHI_LAN=0`; to use a published port, explicitly pass `-e SHI_LAN=1 -p 127.0.0.1:3001:3001` to `docker run`. Configure a persistent `/app/data` mount and run the custom migrations explicitly before starting the application. Without the environment override, a container-local healthcheck can succeed while the published host port is unreachable.
+
+Host loopback publishing is not authentication or complete network isolation. Other host processes and peers able to reach the container network may access SHI. A reverse proxy, VPN, port forward, or publishing on another host interface can expose it to a LAN or the internet. SHI has no authentication; use a trusted environment and do not expose it publicly. Verify Docker Desktop, firewall, and networking behavior on your host.
 
 The bind mount stores the SQLite database at `./data/shi.db` on the host (`/app/data/shi.db` in the container). Migrations are explicit: run `docker compose run --rm app node backend/prisma/migrate.cjs` before the first start and when an update requires new migrations. They do not run automatically at startup. Before upgrading or migrating an existing database, stop the application and back up the entire `data` directory, including any SQLite sidecar files; verify the backup and mount before running migrations.
 
